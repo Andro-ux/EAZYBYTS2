@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: stocksim-postgres
+    environment:
+      POSTGRES_DB: stock_trading_sim
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - stocksim-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: stocksim-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - stocksim-network
+
+  backend:
+    build: ./backend
+    container_name: stocksim-backend
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/stock_trading_sim
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: password
+      SPRING_REDIS_HOST: redis
+      SPRING_REDIS_PORT: 6379
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - stocksim-network
+
+volumes:
+  postgres_data:
+
+networks:
+  stocksim-network:
+    driver: bridge
+
